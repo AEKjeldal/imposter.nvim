@@ -7,6 +7,12 @@ local function load_file(filename)
 end
 
 
+-- vim 0.10 compatabillity
+local abspath = vim.fn.has("nvim-0.11") == 1
+    and vim.fs.abspath
+    or function(path)
+        return vim.fn.fnamemodify(path, ":p")
+    end
 
 
 
@@ -21,10 +27,36 @@ local replacements = {workspaceFolder =  function() return constants.workspaceFo
 					  userHome = function() return vim.fn.expand('~/') end,
 					  ['/'] = function() return M.sep() end,
 					  cwd = function() return vim.fn.getcwd end,
-					  workspaceFolderBasename =  function() return constants.workspaceFolderBasename end
+					  workspaceFolderBasename =  function() return abspath(constants.workspaceFolderBasename) end
 										   }
 
 local M = {}
+
+M.replace = function(table,filter,replacement)
+    for k,v in pairs(table) do
+        if filter(v) then
+            table[k] = replacement
+            return true
+        end
+    end
+    return false
+end
+
+M.is_git_path = function (path)
+    path = path or vim.fn.getcwd()
+    local cmd = {'git', 'rev-parse','--is-inside-work-tree'}
+    local opts = {cwd=path}
+    return vim.system(cmd,opts):wait().code == 0
+end
+
+M.git_get_top_level = function(path)
+    path = path or vim.fn.getcwd()
+    if(M.is_git_path(path)) then
+        local cmd = {'git', 'rev-parse','--show-superproject-working-tree', '--show-toplevel'}
+        local opts = {cwd=path}
+        return vim.system(cmd,opts):wait().stdout
+    end
+end
 
 M.set_defaults = function(opts)
 	M.update(constants.root_indicators,opts.root_indicators or {})
@@ -33,7 +65,7 @@ M.set_defaults = function(opts)
 end
 
 
-M.update =function(table,replacements)
+M.update = function(table,replacements)
 	for k,v in pairs(replacements) do
 		table[k] = v
 	end
@@ -114,7 +146,8 @@ M.root = function()
 end
 
 local function format_str(input_str)
-	-- local re = vim.regex("\\${\\(workspaceFolder\\|workspaceFolderBasename\\|file\\|userHome\\)\\(:\\w\\+\\)*}")
+
+    -- Scan for replacements within string.
 	local re = vim.regex("\\${\\(\\w\\+\\)\\(:\\w\\+\\)*}")
 	local st,en = re:match_str(input_str)
 
@@ -134,16 +167,29 @@ local function format_str(input_str)
 end
 
 M.format_config = function(configuration)
+    -- Scan configuration for strings
+    -- strings needs a replacement 
+    -- example ${workspaceFolder} -> /path/to/workspaceFolder
+    -- configuration is allowed to be the following types:
+    --  table
+    --  string
+    --  function ´
 	local result = {}
+
+
 	for idx,conf in pairs(configuration) do
 		if type(conf) == 'table' then
 			local t = M.format_config(conf)
 			conf = t
 		elseif type(conf) == 'string' then
 			conf = format_str(conf)
+		elseif type(conf) == 'function' then
+            -- if we have a function here we format output!
+            conf = format_str(conf())
 		end
 		result[idx] = conf
 	end
+
 	return result
 end
 
@@ -154,6 +200,15 @@ M.split_str = function(input,sep)
 	end
 
 	return result
+end
+M.path_sep = function()
+    
+	if os.getenv('OS') == 'Windows_NT' then
+		return ';'
+	else
+		return ':'
+	end
+
 end
 
 M.sep = function()
