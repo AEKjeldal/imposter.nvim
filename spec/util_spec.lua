@@ -24,7 +24,7 @@ describe("format_config",function()
 
 	it("formats ${workspaceFolder} as dir",function()
 
-		local exp   = {test_dir =   vim.fs.abspath('testDir123/test') }
+		local exp   = {test_dir =   'testDir123/test' }
 		constants.workspaceFolder = 'testDir123/test'
 		local data = util.format_config({test_dir = "${workspaceFolder}"})
 		assert.same(exp,data)
@@ -54,7 +54,7 @@ describe("format_config",function()
 
 	it("formats workspaceFolderBasename with paths",function()
 
-		local exp   = { test_dir = 'Basename/test_dir' }
+		local exp   = { test_dir = vim.fs.abspath('Basename/test_dir') }
 		constants.workspaceFolder = vim.fn.getcwd()..'/Basename'
 		constants.workspaceFolderBasename = 'Basename'
 
