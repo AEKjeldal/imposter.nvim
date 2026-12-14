@@ -32,7 +32,8 @@ describe("format_config",function()
 
 	it("formats ${workspaceFolderBase} as constants.workspaceFolderBasename",function()
 
-		local exp   = { test_dir = vim.fs.abspath('testDir123') }
+        
+		local exp   = { test_dir = vim.fn.fnamemodify('testDir123', ":p") }
 		constants.workspaceFolderBasename = 'testDir123'
 
 		local data = util.format_config({test_dir = "${workspaceFolderBasename}"})
@@ -54,7 +55,7 @@ describe("format_config",function()
 
 	it("formats workspaceFolderBasename with paths",function()
 
-		local exp   = { test_dir = vim.fs.abspath('Basename/test_dir') }
+		local exp   = { test_dir = vim.fn.fnamemodify('Basename/test_dir', ":p") }
 		constants.workspaceFolder = vim.fn.getcwd()..'/Basename'
 		constants.workspaceFolderBasename = 'Basename'
 

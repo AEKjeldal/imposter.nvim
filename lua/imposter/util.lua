@@ -7,6 +7,12 @@ local function load_file(filename)
 end
 
 
+-- vim 0.10 compatabillity
+local abspath = vim.fn.has("nvim-0.11") == 1
+    and vim.fs.abspath
+    or function(path)
+        return vim.fn.fnamemodify(path, ":p")
+    end
 
 
 
@@ -21,7 +27,7 @@ local replacements = {workspaceFolder =  function() return constants.workspaceFo
 					  userHome = function() return vim.fn.expand('~/') end,
 					  ['/'] = function() return M.sep() end,
 					  cwd = function() return vim.fn.getcwd end,
-					  workspaceFolderBasename =  function() return vim.fs.abspath(constants.workspaceFolderBasename) end
+					  workspaceFolderBasename =  function() return abspath(constants.workspaceFolderBasename) end
 										   }
 
 local M = {}
